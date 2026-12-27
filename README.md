@@ -1,8 +1,47 @@
 # tex-engine-comparison
 
-Reproducible benchmark of the engines that can compile a real LaTeX `.tex` source, measured on a
-**38-page math paper** (local `.sty` files, BibTeX bibliography, 3 TikZ/pgfplots figures, `bbm`,
-Times/LW35 fonts). The paper is passed in at runtime via `TEX_BENCH_FILE` and is not committed.
+Benchmark of every engine that can compile a real LaTeX paper, answering one practical question:
+how fast can an edit → compile → preview loop be, and which shortcuts are safe to use?
+
+## Benchmark target
+
+- **Paper:** a 38-page working draft of the paper in
+  [`romanakmath/philosophical-movements`](https://github.com/romanakmath/philosophical-movements)
+  (main file `Arxiv-main-scripts/phil_movements_draft5.tex`, ~1,500 lines). The paper itself is not
+  part of this repository; it is passed in at runtime with `TEX_BENCH_FILE`.
+- **What makes it a realistic load:** 3 TikZ/pgfplots figures (5 axes), ~30 lines with citations and
+  a BibTeX bibliography, two local `.sty` files, and the `bbm` + Times fonts.
+- **Which version:** the 38-page draft is a local working copy that was 3 commits ahead of the
+  published `main` branch (plus uncommitted edits) when the benchmark ran (Dec 2026). The published
+  `main` at that time (`c8b3323`) is a shorter 16-page draft; it takes 2.0 s for the same single
+  `pdflatex` run, because the preamble, not the page count, dominates the run time.
+- **Pages per engine (38-page draft):** 38 with `pdflatex`, `xelatex`, `tectonic` and Siglum; 39 with
+  `lualatex`; 35 through the DVI pipeline.
+
+## Findings in plain words
+
+**1. The engine hardly matters.** Every stock LaTeX engine needs about 2 seconds for one run
+through the paper. Nothing else is worth switching to: browser LaTeX (Siglum) is 2–4× slower and
+needs font workarounds, Tectonic is fast but needs a font change in the paper and its timings swing
+widely, and ConTeXt, Typst and HiTeX cannot process the file at all.
+
+| What you do | Command | Time |
+|---|---|---|
+| Save the file | `pdflatex -synctex=1` (one run) | ~2.3 s |
+| Full build (bibliography, cross-references) | `latexmk -pdf` | ~10 s cold |
+
+**2. The 1-second numbers are real, but not recommended.** `mylatexformat` (precompiled preamble)
+plus `\tikzexternalize` (figures rendered once to PDF) bring one run down to 1.0 s. They were
+measured on a copy of the paper with six lines removed, and both can make a preview show **old**
+content without any error. That is called *silent staleness* below, and it means:
+
+- `mylatexformat` freezes everything above `\begin{document}` and skips it on later runs. Change the
+  date, save, compile: no error, and the PDF still shows the old date.
+- `\tikzexternalize` pastes in the figure PDFs from the last render. Change a plot without
+  `-shell-escape`: no error, and the PDF still shows the old plot.
+
+Details and measurements are in the *Catches* section. `mylatexformat` is the one shortcut worth
+adding later, and only with an automatic rebuild whenever the preamble changes (~1.5 s per run).
 
 ## Scope: engines that compile LaTeX `.tex`
 
@@ -151,15 +190,18 @@ stands today.
 ```bash
 npm install
 
-# Native engines + optimizations on your own .tex (paper and its .sty/.bib stay where they are;
-# the harness stages a scratch copy). Without TEX_BENCH_FILE it runs on the demo fixture.
-TEX_BENCH_FILE=/path/to/paper.tex npm run bench:native -- --runs 3
+# Get the paper (it is not part of this repo)
+git clone https://github.com/romanakmath/philosophical-movements.git ../philosophical-movements
+
+# Native engines + optimizations (the harness stages a scratch copy; the clone stays untouched).
+# Without TEX_BENCH_FILE it runs on the demo fixture.
+TEX_BENCH_FILE=../philosophical-movements/Arxiv-main-scripts/phil_movements_draft5.tex npm run bench:native -- --runs 3
 
 # Siglum WASM (needs a local Chrome/Edge/Brave; override with CHROME_PATH)
-TEX_BENCH_FILE=/path/to/paper.tex npm run bench:siglum -- --engines pdflatex --mode both --runs 2 --prefetch-lw35 --compat-dsfont
+TEX_BENCH_FILE=../philosophical-movements/Arxiv-main-scripts/phil_movements_draft5.tex npm run bench:siglum -- --engines pdflatex --mode both --runs 2 --prefetch-lw35 --compat-dsfont
 
 # Everything, writes results/latest.json
-TEX_BENCH_FILE=/path/to/paper.tex npm run bench:all
+TEX_BENCH_FILE=../philosophical-movements/Arxiv-main-scripts/phil_movements_draft5.tex npm run bench:all
 ```
 
 Only the harness scripts and sanitized JSON results are committed; scratch directories, PDFs and
