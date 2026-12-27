@@ -11,7 +11,6 @@ import {
 } from "./config.mjs";
 import { generateSyntheticLatex } from "./generate-synthetic.mjs";
 import { runNativeBench } from "./bench-native.mjs";
-import { runAltBench } from "./bench-alt.mjs";
 import { runSiglumBench } from "./bench-siglum.mjs";
 
 const target = resolveTargetTex();
@@ -29,7 +28,6 @@ if (!texPath) {
 try {
   console.log(`Running full benchmark suite (label=${label}, runs=${runs})...`);
   const native = runNativeBench({ texPath, label, runs });
-  const alt = runAltBench({ runs });
   let siglum = null;
   try {
     siglum = await runSiglumBench({ texPath, label, engines: ["pdflatex", "xelatex"], mode: "both", runs: 2 });
@@ -41,7 +39,6 @@ try {
     generatedAt: new Date().toISOString().slice(0, 10),
     host: getHostInfo(),
     native,
-    alt,
     siglum,
   };
   ensureDir(RESULTS_DIR);

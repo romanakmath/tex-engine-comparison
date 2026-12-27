@@ -1,12 +1,11 @@
 {
   "name": "tex-engine-comparison",
   "version": "1.0.0",
-  "description": "Benchmark harness comparing LaTeX, WASM TeX, ConTeXt, and Typst engines",
+  "description": "Benchmark harness comparing engines that compile LaTeX .tex sources (pdfTeX, XeTeX, LuaTeX, Tectonic, latexmk, HiTeX probe, Siglum WASM)",
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "bench:native": "node src/bench-native.mjs",
-    "bench:alt": "node src/bench-alt.mjs",
     "bench:siglum": "node src/bench-siglum.mjs",
     "bench:all": "node src/run-all.mjs"
   },

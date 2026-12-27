@@ -1,138 +1,166 @@
 # tex-engine-comparison
 
-Reproducible benchmark harness comparing native TeX/LaTeX engines, browser-hosted WASM TeX (`@siglum/engine`), **ConTeXt MkXL**, and **Typst** across:
+Reproducible benchmark of the engines that can compile a real LaTeX `.tex` source, measured on a
+**38-page math paper** (local `.sty` files, BibTeX bibliography, 3 TikZ/pgfplots figures, `bbm`,
+Times/LW35 fonts). The paper is passed in at runtime via `TEX_BENCH_FILE` and is not committed.
 
-1. A real-world **38-page math paper** (local `.sty` files, BibTeX bibliography, 3 TikZ/pgfplots figures, `bbm`, Times/LW35 fonts) — passed in at runtime via `TEX_BENCH_FILE` (not committed here).
-2. A **matched 40-page synthetic document** (prose, display equations, matrices, tables, cross-references) generated in native **LaTeX**, **ConTeXt MkXL**, and **Typst** syntax so all systems compile equivalent content to the exact same page count (40 pp).
+## Scope: engines that compile LaTeX `.tex`
+
+| Included | Why |
+|---|---|
+| `pdflatex` (pdfTeX), `xelatex` (XeTeX), `lualatex` (LuaHBTeX) | The three stock LaTeX engines (TeX Live 2025) |
+| `latex` + `dvipdfmx` | DVI pipeline of pdfTeX |
+| `latexmk` | Build driver around the engines (bibtex + reruns) |
+| `tectonic` | XeTeX-based, self-contained bundle, auto-multipass |
+| `@siglum/engine` (WASM pdfTeX/XeTeX) | Browser-only compilation (TeX Live 2026 build) |
+| `hilatex` (HiTeX) | Probed and **excluded** — see below |
+
+| Excluded | Why |
+|---|---|
+| **ConTeXt MkXL** (LuaMetaTeX) | Not a LaTeX engine. ConTeXt is an independent TeX macro package with its own syntax; it cannot read a LaTeX document (the paper fails with `unknown label set 'tags'` after 4.9 s). Same math mode, different everything else. |
+| **Typst** | Not TeX at all; would require rewriting the paper. |
+| **HiTeX** (`hilatex`) | Two reasons: (1) it outputs HINT (for the `hint` viewer), not PDF, so it cannot drive a PDF preview; (2) it cannot even load this paper's preamble: TeX-in-C has a **fixed 45,000-entry hash table** for multi-letter control-sequence names, which overflows while loading the TikZ `arrows` library (`pgfcorearrows.code.tex` l.1167, `\pgfdeclarearrow`), before `\begin{document}`. The limit is compile-time: `hash_extra`, `hash_size` and `main_memory` environment overrides were tested and have no effect. pdfTeX avoids this with `hash_extra = 600000` from `texmf.cnf`; XeTeX/LuaTeX grow the hash dynamically. |
+
+A small generated LaTeX document remains in the repo only as a **demo fixture** so the harness runs
+end-to-end on a fresh clone without a private paper. It is not a comparison basis and no synthetic
+results are published.
 
 ## Test environment
 
 - **Machine:** Apple M4 Pro (14 cores, 24 GB RAM), macOS 27.0.1, arm64, Node v24.19.0
-- **Native tools:**
-  - `pdflatex`: pdfTeX 3.141592653-2.6-1.40.27 (TeX Live 2025)
-  - `xelatex`: XeTeX 3.141592653-2.6-0.999997 (TeX Live 2025)
-  - `lualatex`: LuaHBTeX 1.21.0 (TeX Live 2025)
-  - `latexmk`: 4.86a
-  - `tectonic`: 0.17.0
-  - `hilatex`: HiTeX 3.141592653-2.6-2.1 (TeX Live 2025)
-  - `context`: ConTeXt MkXL `2025.02.28 18:12` (LuaMetaTeX)
-  - `typst`: 0.15.1
-- **WASM:** `@siglum/engine` 0.2.2 (runtime `tl2026-0cc2592f50103429`), headless Microsoft Edge 159.0.4402.72
-
-All multi-run native timings report median and min–max across 3 warm runs (after a body edit where applicable).
+- **Native tools (TeX Live 2025):** `pdflatex` pdfTeX 3.141592653-2.6-1.40.27 · `xelatex` XeTeX
+  3.141592653-2.6-0.999997 · `lualatex` LuaHBTeX 1.21.0 · `latexmk` 4.86a · `hilatex` 2.1 ·
+  `tectonic` 0.17.0 (Homebrew)
+- **WASM:** `@siglum/engine` 0.2.2 (runtime `tl2026-0cc2592f50103429`), headless Microsoft Edge
+  159.0.4402.72
+- Multi-run native timings: median and min–max across 3 warm runs after a body edit; cold runs 1 run.
 
 ## Results: 38-page real-world math paper
 
-Raw JSON: [`results/native.json`](results/native.json), [`results/siglum.json`](results/siglum.json), [`results/siglum-compat.json`](results/siglum-compat.json).
+Raw JSON: [`results/native.json`](results/native.json), [`results/siglum.json`](results/siglum.json),
+[`results/siglum-compat.json`](results/siglum-compat.json).
 
-Diagnostics (native `pdflatex`): preamble-only load takes **1.74 s**; `mylatexformat` dump builds in **1.06 s** (8.4 MB); `\tikzexternalize` cold pass takes **7.08 s** (3 cached PDFs); Tectonic prime compile fails on `bbm` (details below).
+Diagnostics (`pdflatex`): the preamble alone costs **1.74 s** of the 2.3 s pass; `mylatexformat`
+dump builds in 1.06 s (8.4 MB); first `\tikzexternalize` pass takes 7.08 s for 3 figures.
 
-### Native engines & optimizations
+### Native engines
 
 | Engine / Mode | Median | Min–Max | Pages | Status | Note |
 |---|---:|---:|---:|---|---|
-| `pdflatex` (1 pass, warm `.aux`) | 2.39 s | 2.18–2.52 s | 38 | ok | 654 KB PDF |
-| `pdflatex -synctex=1` (1 pass, hot path) | 2.31 s | 2.22–2.56 s | 38 | ok | Recommended simple hot path |
-| `pdflatex -draftmode` (no PDF write) | 2.25 s | 2.05–2.28 s | — | ok | PDF output barely affects runtime |
-| `pdflatex -output-directory` | 2.49 s | 2.41–2.71 s | — | ok | Keeps source directory clean |
-| `pdflatex` + `\tikzexternalize` | 1.69 s | 1.64–1.70 s | 38 | ok | 3 cached TikZ PDFs |
+| `pdflatex` + `mylatexformat` + `\tikzexternalize` | **1.02 s** | 1.00–1.14 s | 38 | ok | 3 cached TikZ PDFs; see *Catches* below |
+| `tectonic --reruns 0` (`bbm -> dsfont`, 1 pass) | 1.28 s | 1.26–1.31 s | 38 | ok | Fastest option with an unmodified preamble workflow |
 | `pdflatex` + `mylatexformat` | 1.49 s | 1.47–1.51 s | 38 | ok | Precompiled preamble (8.4 MB `.fmt`) |
-| `pdflatex` + `mylatexformat` + `\tikzexternalize` | **1.02 s** | 1.00–1.14 s | 38 | ok | **2.3x faster** than plain `pdflatex` |
-| `xelatex` (1 pass, warm `.aux`) | 1.87 s | 1.74–2.12 s | 38 | ok | 355 KB PDF |
-| `xelatex -no-pdf` (`.xdv` only) | 1.65 s | 1.64–1.69 s | 38 | ok | |
-| `xdvipdfmx` (`.xdv` -> `.pdf`) | 0.29 s | 0.29–0.29 s | — | ok | |
-| `lualatex` (1 pass, warm `.aux`) | 2.34 s | 2.18–2.41 s | 39 | ok | 676 KB PDF |
+| `pdflatex` + `\tikzexternalize` | 1.69 s | 1.64–1.70 s | 38 | ok | 3 cached TikZ PDFs |
+| `xelatex` (1 pass, warm `.aux`) | 1.87 s | 1.74–2.12 s | 38 | ok | `-no-pdf` 1.65 s + `xdvipdfmx` 0.29 s |
+| `pdflatex -draftmode` (no PDF write) | 2.25 s | 2.05–2.28 s | — | ok | Writing the PDF is free |
+| `pdflatex -synctex=1` (1 pass, hot path) | 2.31 s | 2.22–2.56 s | 38 | ok | Plain `pdflatex`: 2.39 s (2.18–2.52 s), 654 KB PDF |
+| `lualatex` (1 pass, warm `.aux`) | 2.34 s | 2.18–2.41 s | 39 | ok | |
+| `pdflatex -output-directory` | 2.49 s | 2.41–2.71 s | — | ok | Keeps the source directory clean |
+| `latexmk -pdf` WARM body edit | 2.46 s | 2.46–2.69 s | 38 | ok | 1 pass + Perl overhead; no-op: 0.07 s |
 | `latex` + `dvipdfmx` (DVI, 1 pass) | 2.65 s | 1 run | 35 | ok | Layout differs in DVI mode |
-| `latexmk -pdf` COLD (full bibtex + reruns) | 10.21 s | 1 run | 38 | ok | Explicit full build |
-| `latexmk -pdf` no-op (no edit) | 0.07 s | 1 run | — | ok | |
-| `latexmk -pdf` WARM body edit | 2.46 s | 2.46–2.69 s | 38 | ok | 1 pass + Perl overhead |
-| `latexmk -xelatex` WARM body edit | 3.16 s | 2.38–3.94 s | 38 | ok | |
 | `latexmk -lualatex` WARM body edit | 2.89 s | 2.84–2.94 s | 39 | ok | |
-| `tectonic` (unmodified source) | 7.73 s | 1 run | — | fail | `xdvipdfmx`: no `.vf`/physical font for `bbm` |
-| `tectonic` COLD (`bbm -> dsfont` compat) | 4.65 s | 1 run | 38 | ok | Cached bundle, Type 1 `\mathds` |
-| `tectonic --reruns 0` (`bbm -> dsfont`, 1 pass) | **1.28 s** | 1.26–1.31 s | 38 | ok | Fastest unmodified-preamble 1-pass LaTeX |
-| `tectonic` WARM body edit (`bbm -> dsfont`, auto) | 3.12 s | 2.41–12.55 s | 38 | ok | Auto-multipass |
+| `tectonic` WARM body edit (`bbm -> dsfont`, auto) | 3.12 s | 2.41–12.55 s | 38 | ok | Auto-multipass; high variance |
+| `latexmk -xelatex` WARM body edit | 3.16 s | 2.38–3.94 s | 38 | ok | |
+| `tectonic` COLD (`bbm -> dsfont`, cached bundle) | 4.65 s | 1 run | 38 | ok | |
+| `tectonic` (unmodified source) | 7.73 s | 1 run | — | fail | `xdvipdfmx`: no `.vf`/physical font for `bbm10` |
+| `latexmk -pdf` COLD (full bibtex + reruns) | 10.21 s | 1 run | 38 | ok | Explicit full build only |
 | `hilatex` (HiTeX / HINT) | 0.48 s | 1 run | — | fail | `TeX capacity exceeded [hash size=45000]` |
-| `context` MkXL (on raw `.tex`) | 4.94 s | 1 run | — | fail | Different macro format (not LaTeX) |
 
 ### Siglum WASM (`@siglum/engine` 0.2.2)
 
-Per-step transfer bytes show `0 MB` in the browser Resource Timing API because `packages.siglum.org` responses omit `Timing-Allow-Origin`; total cross-origin download size is measured via CDP (`Network.loadingFinished`).
+Per-step transfer bytes read `0 MB` because `packages.siglum.org` omits `Timing-Allow-Origin`; total
+download is measured via CDP.
 
-- **Unmodified paper** (`results/siglum.json`):
-  - `pdflatex` (init 4.40 s): fails with `Font T1/ptm/m/n/10=ptmr8t at 10.0pt not loadable` (LW35 Times metrics not preloaded in default runtime).
-  - `xelatex` (init 3.94 s): fails with `exit code 3`.
-- **Compat paper** (`--prefetch-lw35 --compat-dsfont`, `results/siglum-compat.json`, `pdflatex`, init **6.49 s**, LW35 prefetch **1.69 s**, **31.9 MB** total CDP transfer):
+| Document | Engine / Step | Time | Pages | Requests | Status |
+|---|---|---:|---:|---:|---|
+| unmodified paper | `pdflatex`, COLD | 30.06 s | — | 41 | fail: `T1/ptm/m/n/10=ptmr8t not loadable` (LW35 Times metrics not in default runtime) |
+| unmodified paper | `xelatex`, COLD | 20.93 s | — | 35 | fail: exit code 3 |
+| compat (`--prefetch-lw35 --compat-dsfont`) | `pdflatex`, COLD multi-file | 30.31 s | 38 | 40 | ok (init 6.49 s, 31.9 MB CDP) |
+| compat | `pdflatex`, WARM identical | 9.55 s | 38 | 6 | ok |
+| compat | `pdflatex`, WARM body edit | 9.08 s / 8.98 s | 38 | 6 | ok (73 console errors) |
+| compat | `pdflatex`, single-file inlined COLD | 6.22 s | 38 | 6 | ok |
+| compat | `pdflatex`, `generateFormat()` | 1.44 s | — | — | ok |
+| compat | `pdflatex`, WARM body edit after format | 5.55 s | 38 | 6 | ok |
 
-| Step | Time | Pages | Requests | Status |
-|---|---:|---:|---:|---|
-| multi-file COLD (downloads packages) | 30.31 s | 38 | 40 | ok |
-| multi-file WARM identical (worker alive) | 9.55 s | 38 | 6 | ok |
-| multi-file WARM body edit #1 | 9.08 s | 38 | 6 | ok |
-| multi-file WARM body edit #2 | 8.98 s | 38 | 6 | ok |
-| single-file inlined COLD (no `additionalFiles`) | 6.22 s | 38 | 6 | ok |
-| single-file `generateFormat()` (preamble cache) | 1.44 s | — | — | ok |
-| single-file WARM body edit (post-format) | **5.55 s** | 38 | 6 | ok |
+Even warm Siglum runs on this paper keep issuing network requests (6 per compile), i.e. the WASM
+package layer does not fully settle on a document with this preamble.
 
-> Note: even warm runs on the real paper issued 6 network requests (`consoleErrorCount: 73`), likely retrying unresolved assets/fonts in the WASM package layer, whereas the clean synthetic document made 0 requests on warm runs.
+## The fastest setup and its catches: `pdflatex` + `mylatexformat` + `\tikzexternalize`
 
-## Results: matched 40-page synthetic benchmark
+Everything below was verified directly on the paper (scratch copies, TeX Live 2025, this Mac).
 
-Raw JSON: [`results/alt.json`](results/alt.json), [`results/siglum-synthetic.json`](results/siglum-synthetic.json).
+### Methodology note on the `\tikzexternalize` rows
 
-Every engine renders the equivalent 36-section math-and-tables document to **40 pages** (41 pp on Siglum edit probes where an extra line is appended after `\newpage`).
+The paper itself opts **out** of externalization: `auxiliary.sty` loads
+`\usetikzlibrary{external}` and `\tikzexternalize[prefix=tikz/]`, but all three `tikzpicture`s
+(5 pgfplots axes) are wrapped in `\tikzexternaldisable … \tikzexternalenable`. The benchmark rows
+were therefore measured on a copy with those wrappers removed, `-shell-escape` enabled, a `tikz/`
+directory present and `/Library/TeX/texbin` on `PATH`. The gains do **not** apply to the file as it
+stands today.
 
-| System / Mode | Format | Engine | Median | Min–Max | Pages | PDF | Status |
-|---|---|---|---:|---:|---:|---:|---|
-| `typst compile` (warm, full rebuild) | Typst | Typst (Rust) | **0.24 s** | 0.18–0.55 s | 40 | 898 KB | ok |
-| `typst compile` (cold) | Typst | Typst (Rust) | 1.62 s | 1 run | 40 | 898 KB | ok |
-| `tectonic --reruns 0` (1 pass) | LaTeX | Tectonic (XeTeX) | **0.36 s** | 0.36–0.70 s | 40 | 146 KB | ok |
-| `tectonic` (auto-multipass, warm) | LaTeX | Tectonic (XeTeX) | 0.68 s | 0.36–0.81 s | 40 | 146 KB | ok |
-| `pdflatex` (1 pass, warm `.aux`) | LaTeX | pdfTeX | 0.51 s | 0.50–0.51 s | 40 | 264 KB | ok |
-| `pdflatex` (1st pass, cold) | LaTeX | pdfTeX | 0.77 s | 1 run | 40 | 264 KB | ok |
-| `xelatex` (1 pass, warm `.aux`) | LaTeX | XeTeX | 0.69 s | 0.64–0.86 s | 40 | 142 KB | ok |
-| `lualatex` (1 pass, warm `.aux`) | LaTeX | LuaHBTeX | 1.24 s | 0.93–1.55 s | 40 | 237 KB | ok |
-| `context` MkXL `--once` (1 pass, warm) | ConTeXt | LuaMetaTeX | 1.24 s | 1.22–1.31 s | 40 | 172 KB | ok |
-| `context` MkXL (auto-multipass, warm) | ConTeXt | LuaMetaTeX | 1.32 s | 1.27–1.34 s | 40 | 172 KB | ok |
-| `context` MkXL (cold, incl. format build) | ConTeXt | LuaMetaTeX | 8.33 s | 1 run | 40 | 172 KB | ok |
-| Siglum `pdflatex` multi-file COLD | LaTeX | pdfTeX (WASM) | 3.79 s | 1 run | 40 | — | ok (init 3.78 s, 28.7 MB CDP) |
-| Siglum `pdflatex` multi-file WARM identical | LaTeX | pdfTeX (WASM) | 1.05 s | 1 run | 40 | — | ok (0 req) |
-| Siglum `pdflatex` multi-file WARM edit #1 | LaTeX | pdfTeX (WASM) | 2.22 s | 1 run | 41 | — | ok (0 req) |
-| Siglum `pdflatex` multi-file WARM edit #2 | LaTeX | pdfTeX (WASM) | **0.43 s** | 1 run | 41 | — | ok (0 req) |
-| Siglum `xelatex` multi-file COLD | LaTeX | XeTeX (WASM) | 11.18 s | 1 run | — | — | fail (`exit code 3`, 85.5 MB CDP) |
+### `\tikzexternalize` catches
 
-## Which engine does ConTeXt use?
+1. **A changed figure is silently stale without `-shell-escape`.** TeX Live's default is
+   *restricted* shell escape; TikZ then logs the system call as `disabled (restricted)`, raises no
+   error, and includes the **old** PDF (verified: edited axis title, 1.42 s, 0 errors, output still
+   showed the previous title). For a live preview this is the worst failure mode: you edit a plot and
+   nothing changes.
+2. **The sub-job needs a working `PATH`.** TikZ shells out to a bare `pdflatex`; if
+   `/Library/TeX/texbin` is not on `PATH` of the compiling process, every figure errors with
+   `system call … did NOT result in a usable output file` and is typeset inline instead.
+3. **Cost distribution flips.** With cached figures a text edit costs **1.47 s**; a figure edit costs
+   **2.97 s** (one sub-job of ~1.5 s + the main pass); the first run costs **5.78 s** (3 sub-jobs).
+   Unchanged figures need no shell escape at all (1.47 s, 0 errors).
+4. **File churn.** 4 files per figure in `tikz/` (`.pdf`, `.log`, `.md5`, `.dpth` → 12 files here), and
+   the `tikz/` directory must exist. arXiv compiles without shell escape, so the figure PDFs have to be
+   uploaded (or the `\tikzexternaldisable` wrappers kept for the submission copy).
+5. **Format interaction.** `\tikzexternalize` + `mylatexformat` only works when the format is dumped
+   with `-jobname=<main file name>`; TikZ's sub-jobs run `\def\tikzexternalrealjob{<job>}\input{<job>}`.
+   Dumping under a different jobname fails with `! Emergency stop` and produces 0 cached figures.
 
-ConTeXt does **not** use a LaTeX engine — it is an independent TeX macro package (sibling to LaTeX, not built on top of it), so existing `.tex` LaTeX documents do not compile under ConTeXt directly:
+### `mylatexformat` catches
 
-- **ConTeXt MkXL / LMTX** (current; tested here via TeX Live 2025) runs on **LuaMetaTeX**, a smaller, faster C successor to LuaTeX.
-- Older **MkIV** ran on **LuaTeX**; legacy **MkII** ran on **pdfTeX** / **XeTeX**.
+1. **The whole preamble is skipped on format load — silently.** With `&paper` loaded, the log says
+   `(mylatexformat) Info: start reading document … on input line 31 (\begin{document})` and everything
+   before `\begin{document}` is ignored. Verified with a stale format: an edited macro in
+   `auxiliary.sty` kept its **old** value, a newly added `\usepackage{multirow}` was **not loaded**, and
+   an edited `\date{…}` did **not** appear in the PDF — all with **0 errors**. In this paper
+   `\title`, `\author`, `\date` and `geometry` live in the preamble, so any of those edits is
+   invisible until the format is rebuilt.
+2. **Rebuild is cheap but must be triggered.** `pdflatex -ini -jobname=paper '&pdflatex' mylatexformat.ltx paper.tex`
+   takes 0.98 s; afterwards all pending preamble edits apply at once. A compile wrapper has to detect
+   preamble changes (hash of everything up to `\begin{document}` plus the `.sty`/`.cls` files) and
+   rebuild automatically — and also after any TeX Live update, since a `.fmt` is tied to the engine
+   binary (standard TeX behaviour, not re-tested here).
+3. **Numbers with the format:** body-only edit with `-synctex=1` 1.45 s (vs 2.3 s without).
 
-## Key takeaways
+### Practical consequences for a live-preview loop
 
-- **Best pragmatic LaTeX hot path:** raw `pdflatex -synctex=1` (1 pass) on save/debounce (~**2.3 s** on the 38-page paper; **0.51 s** on the synthetic doc), with full `latexmk -pdf` (**10.2 s** cold) only on explicit request.
-- **Fastest native LaTeX edits without leaving pdfTeX:** precompiling the preamble with `mylatexformat` (**1.49 s**) and enabling `\tikzexternalize` (**1.69 s**) combine to **1.02 s** on the 38-page paper.
-- **Tectonic** is fast (**1.28 s** 1-pass on the paper, **0.36 s** synthetic) once bitmap fonts (`bbm` -> `dsfont`) are replaced, since Tectonic's `xdvipdfmx` pipeline does not run `mktexpk`.
-- **Siglum WASM** works impressively well on clean single/multi-file LaTeX (**0.43–1.05 s** warm on 40–41 pp synthetic after **3.8 s** init / **28.7 MB** download), and can compile the real 38-page paper (**5.55 s** post-`generateFormat()`), though complex preambles/fonts require extra setup (LW35 prefetch + `bbm -> dsfont`) and `xelatex` WASM failed in both tests (`exit code 3`, **85.5 MB** transfer).
-- **Typst** is by far the fastest cold-to-warm full rebuild (**0.24 s** warm on 40 pp), followed by Tectonic and `pdflatex`; **ConTeXt MkXL** is comparable to `lualatex` (**1.24 s** warm 1-pass, **1.32 s** auto-multipass) with a clean single-distribution design, at the cost of leaving LaTeX compatibility behind.
+- Simplest robust hot path: `pdflatex -synctex=1` (1 pass) on save/debounce (**2.3 s**), `latexmk -pdf`
+  (**10.2 s** cold) only on explicit request. No source changes, no staleness.
+- The 1.0 s setup is real but buys its speed with two silent-staleness hazards; it needs (a) the
+  `\tikzexternaldisable` wrappers removed from the paper, (b) `-shell-escape` on every compile with
+  `PATH` including `texbin`, (c) an automatic format rebuild on preamble change, and (d) a separate
+  submission story for arXiv.
+- `tectonic --reruns 0` (1.28 s) is nearly as fast with no format and no externalization, but needs
+  `bbm -> dsfont` (its `xdvipdfmx` pipeline has no `.vf` for the bitmap `bbm10`) and its automatic
+  multipass varies from 2.4 s to 12.5 s on a body edit.
 
 ## Usage
 
 ```bash
 npm install
 
-# Matched 40-page synthetic benchmark (LaTeX, Tectonic, ConTeXt MkXL, Typst)
-npm run bench:alt
-
-# Native engines + optimizations against your own .tex document (or synthetic if omitted)
+# Native engines + optimizations on your own .tex (paper and its .sty/.bib stay where they are;
+# the harness stages a scratch copy). Without TEX_BENCH_FILE it runs on the demo fixture.
 TEX_BENCH_FILE=/path/to/paper.tex npm run bench:native -- --runs 3
 
-# Siglum WASM benchmark (requires local Chrome, Edge, or Brave; override with CHROME_PATH)
-npm run bench:siglum -- --synthetic --engines pdflatex,xelatex --mode both --runs 2
+# Siglum WASM (needs a local Chrome/Edge/Brave; override with CHROME_PATH)
 TEX_BENCH_FILE=/path/to/paper.tex npm run bench:siglum -- --engines pdflatex --mode both --runs 2 --prefetch-lw35 --compat-dsfont
 
-# Run the full suite
+# Everything, writes results/latest.json
 TEX_BENCH_FILE=/path/to/paper.tex npm run bench:all
 ```
 
-Generated build directories (`work/`), LaTeX intermediates, PDFs, and `node_modules/` are gitignored; only the harness scripts and sanitized JSON results are committed.
+Only the harness scripts and sanitized JSON results are committed; scratch directories, PDFs and
+LaTeX intermediates are gitignored.
