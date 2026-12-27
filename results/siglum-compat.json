@@ -1,0 +1,114 @@
+{
+  "label": "target-doc-compat",
+  "siglumVersion": "0.2.2",
+  "browser": "Microsoft Edge 159.0.4402.72",
+  "host": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "node": "v24.19.0",
+    "cpu": "Apple M4 Pro",
+    "cores": 14,
+    "ramGB": 24,
+    "os": "macOS 27.0.1"
+  },
+  "prefetchLw35": true,
+  "compatDsfont": true,
+  "additionalFileCount": 10,
+  "inlinedStyCount": 2,
+  "engines": [
+    {
+      "engine": "pdflatex",
+      "steps": [
+        {
+          "label": "multi-file COLD (downloads packages)",
+          "category": "cold",
+          "ok": true,
+          "ms": 30310,
+          "pages": 38,
+          "pdfBytes": 659107,
+          "errors": 0,
+          "transferBytes": 0,
+          "requests": 40,
+          "note": ""
+        },
+        {
+          "label": "multi-file WARM identical (worker alive)",
+          "category": "warm",
+          "ok": true,
+          "ms": 9545,
+          "pages": 38,
+          "pdfBytes": 659107,
+          "errors": 0,
+          "transferBytes": 0,
+          "requests": 6,
+          "note": ""
+        },
+        {
+          "label": "multi-file WARM body edit #1",
+          "category": "warm-edit",
+          "ok": true,
+          "ms": 9083,
+          "pages": 38,
+          "pdfBytes": 659155,
+          "errors": 0,
+          "transferBytes": 0,
+          "requests": 6,
+          "note": ""
+        },
+        {
+          "label": "multi-file WARM body edit #2",
+          "category": "warm-edit",
+          "ok": true,
+          "ms": 8979,
+          "pages": 38,
+          "pdfBytes": 659159,
+          "errors": 0,
+          "transferBytes": 0,
+          "requests": 6,
+          "note": ""
+        },
+        {
+          "label": "single-file inlined COLD (no additionalFiles)",
+          "category": "single-cold",
+          "ok": true,
+          "ms": 6216,
+          "pages": 38,
+          "pdfBytes": 658767,
+          "errors": 0,
+          "transferBytes": 0,
+          "requests": 6,
+          "note": ""
+        },
+        {
+          "label": "single-file generateFormat() (preamble cache)",
+          "category": "format-cache",
+          "ok": true,
+          "ms": 1444,
+          "note": "format generated"
+        },
+        {
+          "label": "single-file WARM body edit (post-format)",
+          "category": "single-warm-edit",
+          "ok": true,
+          "ms": 5548,
+          "pages": 38,
+          "pdfBytes": 672645,
+          "errors": 0,
+          "transferBytes": 0,
+          "requests": 6,
+          "note": ""
+        }
+      ],
+      "releaseId": "tl2026-0cc2592f50103429",
+      "error": null,
+      "texLiveYear": 2026,
+      "initMs": 6486,
+      "initTransferBytes": 0,
+      "initRequests": 13,
+      "prefetchLw35Ms": 1692,
+      "multiEditMedianMs": 9083,
+      "cdpTransferBytes": 33465268,
+      "consoleErrorCount": 73
+    }
+  ]
+}

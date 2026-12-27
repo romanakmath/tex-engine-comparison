@@ -1,0 +1,90 @@
+{
+  "label": "target-doc",
+  "siglumVersion": "0.2.2",
+  "browser": "Microsoft Edge 159.0.4402.72",
+  "host": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "node": "v24.19.0",
+    "cpu": "Apple M4 Pro",
+    "cores": 14,
+    "ramGB": 24,
+    "os": "macOS 27.0.1"
+  },
+  "additionalFileCount": 10,
+  "inlinedStyCount": 2,
+  "engines": [
+    {
+      "engine": "pdflatex",
+      "steps": [
+        {
+          "label": "multi-file COLD (downloads packages)",
+          "category": "cold",
+          "ok": false,
+          "ms": 30059,
+          "pages": null,
+          "pdfBytes": null,
+          "errors": 0,
+          "transferBytes": 0,
+          "requests": 41,
+          "note": "/paper.tex:30: Font T1/ptm/m/n/10=ptmr8t at 10.0pt not loadable: Metric (TFM) f"
+        },
+        {
+          "label": "single-file inlined COLD (no additionalFiles)",
+          "category": "single-cold",
+          "ok": false,
+          "ms": 1279,
+          "pages": null,
+          "pdfBytes": null,
+          "errors": 0,
+          "transferBytes": 0,
+          "requests": 6,
+          "note": "/paper.tex:440: Font T1/ptm/m/n/10=ptmr8t at 10.0pt not loadable: Metric (TFM) "
+        }
+      ],
+      "releaseId": "tl2026-0cc2592f50103429",
+      "error": null,
+      "texLiveYear": 2026,
+      "initMs": 4397,
+      "initTransferBytes": 0,
+      "initRequests": 13,
+      "consoleErrorCount": 25
+    },
+    {
+      "engine": "xelatex",
+      "steps": [
+        {
+          "label": "multi-file COLD (downloads packages)",
+          "category": "cold",
+          "ok": false,
+          "ms": 20931,
+          "pages": null,
+          "pdfBytes": null,
+          "errors": 0,
+          "transferBytes": 0,
+          "requests": 35,
+          "note": "TeX compilation failed for /paper.tex (exit code 3)"
+        },
+        {
+          "label": "single-file inlined COLD (no additionalFiles)",
+          "category": "single-cold",
+          "ok": false,
+          "ms": 1440,
+          "pages": null,
+          "pdfBytes": null,
+          "errors": 0,
+          "transferBytes": 0,
+          "requests": 6,
+          "note": "TeX compilation failed for /paper.tex (exit code 3)"
+        }
+      ],
+      "releaseId": "tl2026-0cc2592f50103429",
+      "error": null,
+      "texLiveYear": 2026,
+      "initMs": 3939,
+      "initTransferBytes": 0,
+      "initRequests": 13,
+      "consoleErrorCount": 24
+    }
+  ]
+}

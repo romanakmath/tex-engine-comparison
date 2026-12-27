@@ -1,0 +1,297 @@
+{
+  "label": "target-doc",
+  "host": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "node": "v24.19.0",
+    "cpu": "Apple M4 Pro",
+    "cores": 14,
+    "ramGB": 24,
+    "os": "macOS 27.0.1"
+  },
+  "tools": {
+    "pdflatex": "pdfTeX 3.141592653-2.6-1.40.27 (TeX Live 2025)",
+    "xelatex": "XeTeX 3.141592653-2.6-0.999997 (TeX Live 2025)",
+    "lualatex": "This is LuaHBTeX, Version 1.21.0 (TeX Live 2025)",
+    "latexmk": "Latexmk, John Collins, 27 Dec. 2024. Version 4.86a",
+    "tectonic": "Tectonic 0.17.0",
+    "hilatex": "This is HiTeX, Version 3.141592653-2.6-2.1 (TeX Live 2025)"
+  },
+  "diagnostics": {
+    "preambleOnlyMs": 1736,
+    "preambleExit": 0,
+    "docStats": {
+      "pages": 38,
+      "pdfBytes": 670203,
+      "undefCitationsAfterBibtex": 0
+    },
+    "tikzExternalize": {
+      "coldMs": 7080,
+      "coldExit": 0,
+      "coldErrors": 0,
+      "cachedPdfs": 3
+    },
+    "mylatexformat": {
+      "buildMs": 1057,
+      "sizeMb": 8.4
+    },
+    "tectonicPrimeMs": 7729
+  },
+  "results": [
+    {
+      "label": "pdflatex (1 pass, warm .aux)",
+      "runs": 3,
+      "minMs": 2183,
+      "medianMs": 2393,
+      "maxMs": 2518,
+      "meanMs": 2365,
+      "category": "native-1pass",
+      "ok": true,
+      "pages": 38,
+      "errors": 0,
+      "pdfBytes": 670203
+    },
+    {
+      "label": "pdflatex -synctex=1 (1 pass, hot path)",
+      "runs": 3,
+      "minMs": 2219,
+      "medianMs": 2308,
+      "maxMs": 2556,
+      "meanMs": 2361,
+      "category": "native-1pass",
+      "ok": true,
+      "pages": 38,
+      "errors": 0,
+      "synctexBytes": 494449
+    },
+    {
+      "label": "pdflatex -draftmode (no PDF write)",
+      "runs": 3,
+      "minMs": 2052,
+      "medianMs": 2247,
+      "maxMs": 2277,
+      "meanMs": 2192,
+      "category": "diagnostic",
+      "ok": true,
+      "pages": null,
+      "errors": 0
+    },
+    {
+      "label": "pdflatex -output-directory (clean src dir)",
+      "runs": 3,
+      "minMs": 2414,
+      "medianMs": 2490,
+      "maxMs": 2708,
+      "meanMs": 2537,
+      "category": "native-1pass",
+      "ok": true,
+      "pages": null,
+      "errors": 0
+    },
+    {
+      "label": "pdflatex + \\tikzexternalize (3 cached PDFs)",
+      "runs": 3,
+      "minMs": 1641,
+      "medianMs": 1689,
+      "maxMs": 1703,
+      "meanMs": 1678,
+      "category": "optimization",
+      "ok": true,
+      "pages": 38,
+      "errors": 0
+    },
+    {
+      "label": "pdflatex + mylatexformat (precompiled preamble)",
+      "runs": 3,
+      "minMs": 1472,
+      "medianMs": 1491,
+      "maxMs": 1513,
+      "meanMs": 1492,
+      "category": "optimization",
+      "ok": true,
+      "pages": 38,
+      "errors": 0,
+      "note": "fmt built in 1.06 s (8.4 MB)"
+    },
+    {
+      "label": "pdflatex + mylatexformat + \\tikzexternalize",
+      "runs": 3,
+      "minMs": 995,
+      "medianMs": 1022,
+      "maxMs": 1142,
+      "meanMs": 1053,
+      "category": "optimization",
+      "ok": true,
+      "pages": 38,
+      "errors": 0,
+      "note": "3 cached TikZ PDFs"
+    },
+    {
+      "label": "xelatex (1 pass, warm .aux)",
+      "runs": 3,
+      "minMs": 1743,
+      "medianMs": 1869,
+      "maxMs": 2115,
+      "meanMs": 1909,
+      "category": "native-1pass",
+      "ok": true,
+      "pages": 38,
+      "errors": 0,
+      "pdfBytes": 363020
+    },
+    {
+      "label": "xelatex -no-pdf (typeset only, .xdv)",
+      "runs": 3,
+      "minMs": 1642,
+      "medianMs": 1645,
+      "maxMs": 1687,
+      "meanMs": 1658,
+      "category": "diagnostic",
+      "ok": true,
+      "pages": 38,
+      "errors": 0
+    },
+    {
+      "label": "xdvipdfmx (.xdv -> .pdf only)",
+      "runs": 3,
+      "minMs": 287,
+      "medianMs": 288,
+      "maxMs": 291,
+      "meanMs": 289,
+      "category": "diagnostic",
+      "ok": true,
+      "pdfBytes": 363012
+    },
+    {
+      "label": "lualatex (1 pass, warm .aux)",
+      "runs": 3,
+      "minMs": 2182,
+      "medianMs": 2343,
+      "maxMs": 2405,
+      "meanMs": 2310,
+      "category": "native-1pass",
+      "ok": true,
+      "pages": 39,
+      "errors": 0,
+      "pdfBytes": 691935
+    },
+    {
+      "label": "latex + dvipdfmx (DVI pipeline, 1 pass)",
+      "category": "native-1pass",
+      "ok": true,
+      "medianMs": 2652,
+      "pages": 35,
+      "errors": 0,
+      "note": "ok"
+    },
+    {
+      "label": "latexmk -pdf COLD (full bibtex + reruns)",
+      "category": "full-build",
+      "ok": true,
+      "medianMs": 10206,
+      "pages": 38,
+      "errors": 0,
+      "undefCitations": 0
+    },
+    {
+      "label": "latexmk -pdf no-op (no edit)",
+      "category": "loop-overhead",
+      "ok": true,
+      "medianMs": 67
+    },
+    {
+      "label": "latexmk -pdf WARM body edit (1 pass + perl)",
+      "runs": 3,
+      "minMs": 2455,
+      "medianMs": 2464,
+      "maxMs": 2693,
+      "meanMs": 2537,
+      "category": "loop-overhead",
+      "ok": true,
+      "pages": 38,
+      "errors": 0
+    },
+    {
+      "label": "latexmk -xelatex WARM body edit",
+      "runs": 2,
+      "minMs": 2378,
+      "medianMs": 3158,
+      "maxMs": 3938,
+      "meanMs": 3158,
+      "category": "loop-overhead",
+      "ok": true,
+      "pages": 38,
+      "errors": 0
+    },
+    {
+      "label": "latexmk -lualatex WARM body edit",
+      "runs": 2,
+      "minMs": 2842,
+      "medianMs": 2889,
+      "maxMs": 2937,
+      "meanMs": 2889,
+      "category": "loop-overhead",
+      "ok": true,
+      "pages": 39,
+      "errors": 0
+    },
+    {
+      "label": "tectonic (prime compile)",
+      "category": "full-build",
+      "ok": false,
+      "medianMs": 7729,
+      "note": "=============================================================================== | error: the xdvipdfmx engine had an unrecoverable error | caused by: Cannot proceed without .vf or \"physical\" font for PDF output..."
+    },
+    {
+      "label": "tectonic COLD (no-bbm compat, cached bundle)",
+      "category": "full-build",
+      "ok": true,
+      "medianMs": 4652,
+      "pages": 38,
+      "errors": 0,
+      "pdfBytes": 374263,
+      "note": "bbm -> dsfont (\\mathbbm -> \\mathds) in scratch copy"
+    },
+    {
+      "label": "tectonic --reruns 0 (no-bbm compat, 1 pass)",
+      "runs": 3,
+      "minMs": 1257,
+      "medianMs": 1278,
+      "maxMs": 1313,
+      "meanMs": 1282,
+      "category": "native-1pass",
+      "ok": true,
+      "pages": 38,
+      "errors": 0,
+      "note": "bbm -> dsfont"
+    },
+    {
+      "label": "tectonic WARM body edit (no-bbm compat, auto)",
+      "runs": 3,
+      "minMs": 2412,
+      "medianMs": 3121,
+      "maxMs": 12547,
+      "meanMs": 6027,
+      "category": "loop-overhead",
+      "ok": true,
+      "pages": 38,
+      "errors": 0,
+      "note": "bbm -> dsfont"
+    },
+    {
+      "label": "hilatex (HiTeX / HINT output)",
+      "category": "compat-probe",
+      "ok": false,
+      "medianMs": 485,
+      "errors": 1,
+      "note": "! TeX capacity exceeded, sorry [hash size=45000]."
+    },
+    {
+      "label": "context MkXL / LuaMetaTeX (on raw .tex)",
+      "category": "compat-probe",
+      "ok": false,
+      "medianMs": 4938,
+      "note": "Different macro format (not LaTeX) — languages       > labels > unknown label set 'tags'"
+    }
+  ]
+}

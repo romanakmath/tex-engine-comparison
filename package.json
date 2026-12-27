@@ -1,0 +1,30 @@
+{
+  "name": "tex-engine-comparison",
+  "version": "1.0.0",
+  "description": "Benchmark harness comparing LaTeX, WASM TeX, ConTeXt, and Typst engines",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "bench:native": "node src/bench-native.mjs",
+    "bench:alt": "node src/bench-alt.mjs",
+    "bench:siglum": "node src/bench-siglum.mjs",
+    "bench:all": "node src/run-all.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/romanakmath/tex-engine-comparison.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "Apache-2.0",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/romanakmath/tex-engine-comparison/issues"
+  },
+  "homepage": "https://github.com/romanakmath/tex-engine-comparison#readme",
+  "devDependencies": {
+    "@siglum/engine": "^0.2.2",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1"
+  }
+}
