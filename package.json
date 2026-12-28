@@ -7,6 +7,7 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "bench:native": "node src/bench-native.mjs",
     "bench:siglum": "node src/bench-siglum.mjs",
+    "bench:phitex": "node src/bench-phitex.mjs",
     "bench:all": "node src/run-all.mjs"
   },
   "repository": {

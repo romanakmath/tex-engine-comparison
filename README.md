@@ -43,6 +43,11 @@ content without any error. That is called *silent staleness* below, and it means
 Details and measurements are in the *Catches* section. `mylatexformat` is the one shortcut worth
 adding later, and only with an automatic rebuild whenever the preamble changes (~1.5 s per run).
 
+**3. One engine gets under 2 s with the paper untouched — at a price.** PhiTeX, an incremental
+pdfTeX, rebuilds an edit in 1.0 s from a fresh process and in ~30 ms while its watch is running,
+and its output is pdfTeX's. The watch holds ~700 MB of RAM and the project is three months old.
+Details in the *PhiTeX* section; the decision for a live-preview tool is still open.
+
 ## Scope: engines that compile LaTeX `.tex`
 
 | Included | Why |
@@ -52,6 +57,7 @@ adding later, and only with an automatic rebuild whenever the preamble changes (
 | `latexmk` | Build driver around the engines (bibtex + reruns) |
 | `tectonic` | XeTeX-based, self-contained bundle, auto-multipass |
 | `@siglum/engine` (WASM pdfTeX/XeTeX) | Browser-only compilation (TeX Live 2026 build) |
+| `phitex` (PhiTeX 1.0.5) | Incremental TeX engine in Rust with an embedded pdfTeX (TeX Live 2026): rebuilds only what an edit affects |
 | `hilatex` (HiTeX) | Probed and **excluded** — see below |
 
 | Excluded | Why |
@@ -72,12 +78,15 @@ results are published.
   `tectonic` 0.17.0 (Homebrew)
 - **WASM:** `@siglum/engine` 0.2.2 (runtime `tl2026-0cc2592f50103429`), headless Microsoft Edge
   159.0.4402.72
+- **PhiTeX:** 1.0.5 (engine `fa150f114d89af08`, release tl2026.9, AGPL-3.0), run from a scratch
+  binary, not installed. Its rows were measured while a macOS update was downloading in the
+  background (load average 4–6), so they are upper bounds.
 - Multi-run native timings: median and min–max across 3 warm runs after a body edit; cold runs 1 run.
 
 ## Results: 38-page real-world math paper
 
 Raw JSON: [`results/native.json`](results/native.json), [`results/siglum.json`](results/siglum.json),
-[`results/siglum-compat.json`](results/siglum-compat.json).
+[`results/siglum-compat.json`](results/siglum-compat.json), [`results/phitex.json`](results/phitex.json).
 
 Diagnostics (`pdflatex`): the preamble alone costs **1.74 s** of the 2.3 s pass; `mylatexformat`
 dump builds in 1.06 s (8.4 MB); first `\tikzexternalize` pass takes 7.08 s for 3 figures.
@@ -123,6 +132,42 @@ download is measured via CDP.
 
 Even warm Siglum runs on this paper keep issuing network requests (6 per compile), i.e. the WASM
 package layer does not fully settle on a document with this preamble.
+
+### PhiTeX (incremental engine, 1.0.5)
+
+Same paper, same body edit, unmodified source. `build` is one process per run; a *session* keeps a
+watch process that holds the document graph in memory and rebuilds as files change.
+
+| Engine / Mode | Median | Min–Max | Pages | Status | Note |
+|---|---:|---:|---:|---|---|
+| `phitex session` WARM body edit (edit → `session wait`) | **0.02 s** | 0.02–0.05 s | 38 | ok | Engine itself: 6 ms; watch process: 739 MB resident |
+| `phitex build WARM body edit (`-j14`) | 0.80 s | 0.80–0.85 s | 38 | ok | Threads on (experimental); engine 495 ms |
+| `phitex build` no-op (no edit, warm cache) | 0.47 s | 0.46–0.97 s | 38 | ok | Engine: 410 ms to load the 76 MB graph, 0 nodes run |
+| `phitex build` WARM body edit (incremental) | 1.04 s | 1.03–1.04 s | 38 | ok | Engine: 737 ms, 77 of 1,252 nodes |
+| `phitex session start` (first build in) | 6.40 s | 1 run | 38 | ok | Fresh path: loads graph + 1 pass |
+| `phitex build COLD` (empty cache, auto-multipass) | 9.75 s | 1 run | 38 | ok | 4 rounds (like `latexmk -pdf`: 10.21 s); cache 104 MB; peak 681 MB |
+| `phitex build COLD` (`-j14`) | 9.59 s | 1 run | 38 | ok | Peak 1,504 MB; threads barely help here |
+
+- **The 2-second floor is broken without touching the paper:** 1.0 s per `build` on an edit (vs
+  2.3 s `pdflatex`, 2.5 s `latexmk`), no format, no `\tikzexternalize`, no source changes.
+- **In a live session an edit is on the page in ~30 ms.** That is the number a live preview would
+  use. The price is memory: the watch holds **~700 MB** (a `pdflatex` run peaks at 70 MB), and the
+  cold build peaks at 680 MB (1.5 GB with threads).
+- **Threads are not worth it on this paper:** 9.8 → 9.6 s cold, 1.04 → 0.80 s warm, at twice the
+  memory. The output is identical at 1 and 14 threads (time stamp aside), as promised.
+- **Output is pdfTeX's.** PhiTeX embeds pdfTeX 1.40.29 (TeX Live 2026); this Mac has 1.40.27 (TeX
+  Live 2025). All 121 content streams decompress to the same bytes as the local `pdflatex` output;
+  only the time stamp/ID and the metadata banner with the engine version differ (670,312 vs
+  670,317 bytes on the Dec 28 working copy; 38 pages; same 4 warnings).
+- **Limits:** needs a TeX Live on the machine (or `--shelf` to fetch packages), never runs
+  `\write18` (`shell-escape` is off by default), no LuaLaTeX, AGPL-3.0. Project started Oct 2026,
+  one author, 38 open issues, nightly builds; v1.0.5 is the release measured here.
+- **What else it ships** (relevant for an editor, not benchmarked): `phitex watch` serves a viewer on
+  `127.0.0.1` (click-to-source, diff/blame on the pages, notes); every session opens an **LSP** port
+  for editors (buffers, problems, cursor); `session png --changed / --at FILE:LINE / --label` renders
+  a page, a source line's output or a labelled figure as PNG (61 ms for one changed page at 150 dpi);
+  `session where` maps a source line to its box on the page (27 ms); a review mode (`propose`,
+  `notes`, `changes`) for agent edits.
 
 ## The fastest setup and its catches: `pdflatex` + `mylatexformat` + `\tikzexternalize`
 
@@ -184,6 +229,9 @@ stands today.
 - `tectonic --reruns 0` (1.28 s) is nearly as fast with no format and no externalization, but needs
   `bbm -> dsfont` (its `xdvipdfmx` pipeline has no `.vf` for the bitmap `bbm10`) and its automatic
   multipass varies from 2.4 s to 12.5 s on a body edit.
+- PhiTeX is the one engine here that gets under 2 s with the paper untouched: 1.0 s per `build`,
+  ~30 ms in a live session, pdfTeX output — for ~700 MB of resident memory and a young engine.
+  Decision for the live-preview tool: **pending** (see the PhiTeX section).
 
 ## Usage
 
@@ -200,7 +248,10 @@ TEX_BENCH_FILE=../philosophical-movements/Arxiv-main-scripts/phil_movements_draf
 # Siglum WASM (needs a local Chrome/Edge/Brave; override with CHROME_PATH)
 TEX_BENCH_FILE=../philosophical-movements/Arxiv-main-scripts/phil_movements_draft5.tex npm run bench:siglum -- --engines pdflatex --mode both --runs 2 --prefetch-lw35 --compat-dsfont
 
-# Everything, writes results/latest.json
+# PhiTeX (binary via --phitex or PHITEX_BIN; cache and sessions go to work/, never ~/.cache)
+PHITEX_BIN=/path/to/phitex TEX_BENCH_FILE=../philosophical-movements/Arxiv-main-scripts/phil_movements_draft5.tex npm run bench:phitex -- --runs 3
+
+# Everything (PhiTeX only when its binary is found), writes results/latest.json
 TEX_BENCH_FILE=../philosophical-movements/Arxiv-main-scripts/phil_movements_draft5.tex npm run bench:all
 ```
 

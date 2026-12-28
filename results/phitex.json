@@ -1,0 +1,157 @@
+{
+  "label": "target-doc",
+  "host": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "node": "v24.19.0",
+    "cpu": "Apple M4 Pro",
+    "cores": 14,
+    "ramGB": 24,
+    "os": "macOS 27.0.1"
+  },
+  "tools": {
+    "phitex": "phitex 1.0.5",
+    "phitexEngine": "engine fa150f114d89af08, records 1, Shelf schema 1 (release tl2026.9), editor protocol 1",
+    "pdflatex": "pdfTeX 3.141592653-2.6-1.40.27 (TeX Live 2025)"
+  },
+  "diagnostics": {
+    "loadAvgStart": "{ 20.33 9.06 9.73 }",
+    "cacheMbAfterCold": 104.3,
+    "threads": {
+      "threads": 14,
+      "coldMs": 9588,
+      "engineMs": 9133,
+      "peakRssMb": 1504,
+      "ok": true,
+      "samePdfAsOneThread": {
+        "bytesA": 670312,
+        "bytesB": 670312,
+        "identical": false,
+        "identicalExceptTimeStamp": true,
+        "shaExceptTimeStamp": [
+          "29f54a792c7ec48d",
+          "29f54a792c7ec48d"
+        ],
+        "firstDifference": {
+          "offset": 663817,
+          "a": "./CreationDate (D:20261228155616Z)./ModDate (D:2026122815561",
+          "b": "./CreationDate (D:20261228155625Z)./ModDate (D:2026122815562"
+        }
+      }
+    },
+    "watchRssMbIdle": 739,
+    "sessionPngChangedMs": 61,
+    "sessionPngChanged": "page 37 (build 5) · changed.png (1240x1754 px)",
+    "sessionWhereMs": 27,
+    "sessionWhere": null,
+    "pdfIdentityVsPdflatex": {
+      "bytesA": 670312,
+      "bytesB": 670317,
+      "identical": false,
+      "identicalExceptTimeStamp": false,
+      "shaExceptTimeStamp": [
+        "29f54a792c7ec48d",
+        "ea25eab24b561cda"
+      ],
+      "firstDifference": {
+        "offset": 663717,
+        "a": "bj.<<./Producer (pdfTeX-1.40.29)./Author()/Title()/Subject()",
+        "b": "bj.<<./Producer (pdfTeX-1.40.27)./Author()/Title()/Subject()"
+      }
+    },
+    "loadAvgEnd": "{ 13.72 8.75 9.59 }"
+  },
+  "results": [
+    {
+      "label": "phitex build COLD (empty cache, auto-multipass)",
+      "category": "full-build",
+      "medianMs": 9754,
+      "peakRssMb": 681,
+      "pdfBytes": 670312,
+      "ok": true,
+      "pages": 38,
+      "errors": 0,
+      "engineMs": 9230,
+      "nodesRun": 1252,
+      "rounds": 4,
+      "why": "cold",
+      "note": "cold"
+    },
+    {
+      "label": "phitex build no-op (no edit, warm cache)",
+      "runs": 3,
+      "minMs": 460,
+      "medianMs": 468,
+      "maxMs": 969,
+      "meanMs": 632,
+      "category": "loop-overhead",
+      "ok": true,
+      "pages": 38,
+      "errors": 0,
+      "engineMs": 410,
+      "nodesRun": 0,
+      "rounds": 0,
+      "why": "loaded graph",
+      "note": "loaded graph"
+    },
+    {
+      "label": "phitex build WARM body edit (incremental)",
+      "runs": 3,
+      "minMs": 1027,
+      "medianMs": 1035,
+      "maxMs": 1037,
+      "meanMs": 1033,
+      "category": "loop-overhead",
+      "ok": true,
+      "pages": 38,
+      "errors": 0,
+      "engineMs": 737,
+      "nodesRun": 77,
+      "rounds": 1,
+      "why": "loaded graph",
+      "note": "loaded graph"
+    },
+    {
+      "label": "phitex build WARM body edit (-j14 threads)",
+      "runs": 3,
+      "minMs": 798,
+      "medianMs": 799,
+      "maxMs": 848,
+      "meanMs": 815,
+      "category": "loop-overhead",
+      "ok": true,
+      "pages": 38,
+      "errors": 0,
+      "engineMs": 495,
+      "nodesRun": 77,
+      "rounds": 1,
+      "why": "loaded graph",
+      "note": "loaded graph"
+    },
+    {
+      "label": "phitex session start (watch up, first build in)",
+      "category": "session-start",
+      "ok": true,
+      "medianMs": 6403,
+      "pages": 38,
+      "engineMs": 6360,
+      "watchRssMb": 763,
+      "viewer": "http://127.0.0.1:23121/",
+      "lsp": "127.0.0.1:61510"
+    },
+    {
+      "label": "phitex session WARM body edit (edit → session wait)",
+      "runs": 3,
+      "minMs": 19,
+      "medianMs": 21,
+      "maxMs": 45,
+      "meanMs": 28,
+      "category": "live-session",
+      "ok": true,
+      "pages": 38,
+      "engineMs": 6,
+      "waitedMs": 15,
+      "note": "build 5"
+    }
+  ]
+}
